@@ -1,32 +1,96 @@
-# Python
+# ========== Python ==========
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.dll
+*.pyd
 .Python
 build/
 dist/
 *.egg-info/
 .eggs/
+*.egg
+MANIFEST
+*.log
+*.pot
+*.pyc
+*.pyo
 
-# 虚拟环境
+# ========== 虚拟环境 ==========
 venv/
 env/
 .venv/
+ENV/
+env.bak/
+venv.bak/
 
-# 数据文件
+# ========== 依赖管理 ==========
+# 保留 requirements.txt，仅忽略锁文件（可选）
+# Pipfile.lock
+# poetry.lock
+
+# ========== 量化交易常用 ==========
+# 数据文件（通常体积大，不适合入 Git）
 data/*.csv
 data/*.parquet
 data/*.pkl
+data/*.pickle
+data/*.h5
+data/*.hdf5
+data/*.feather
+data/*.pqt
+data/*.zip
+data/*.tar.gz
+
+# 模型权重 / 大模型文件
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+models/
+checkpoints/
+
+# 回测结果
+backtest_results/
+results/
+output/
+
+# ========== 日志 ==========
+logs/
+*.log
+*.log.*
 logs/*.log
 
-# Jupyter
+# ========== Jupyter ==========
 .ipynb_checkpoints/
+*.ipynb_checkpoints/
 
-# IDE
+# ========== IDE ==========
 .vscode/
 .idea/
-
-# OS
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
+
+# ========== 环境变量 / 密钥 ==========
+.env
+.secret
+credentials.json
+config/secrets.json
+
+# ========== 测试 ==========
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+*.py,cover
+.hypothesis/
+
+# ========== mypy / 类型检查 ==========
+.mypy_cache/
+.dmypy.json
+dmypy.json

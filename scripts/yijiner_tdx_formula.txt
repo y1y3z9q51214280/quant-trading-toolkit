@@ -1,0 +1,140 @@
+# 一进二（星火燎原）选股公式
+
+> 基于《股海炼金术》第三课"一进二·星火燎原"战法编写
+> 核心逻辑：首板涨停 → 次日/第三天再次放量突破（二板确认）
+
+---
+
+## 完整版（参数可调）
+
+```
+{=============================================}
+{ 一进二·星火燎原 - 完整版选股公式 }
+{ 基于《股海炼金术》第三课战法整理 }
+{ 适用：通达信 / 同花顺 }
+{=============================================}
+
+{--- 参数设置 ---}
+N1:=9;    {KDJ周期，默认9}
+N2:=3;    {KDJ平滑1，默认3}
+N3:=3;    {KDJ平滑2，默认3}
+VolMult:=3;  {首板量能倍数，默认3倍}
+MA60Filter:=1; {是否启用60日均线过滤，1=启用}
+
+{--- 条件1：单日涨幅不超过30%（排除创业板/科创板极端涨幅）---}
+PctChg:=(C/REF(C,1)-1)*100;
+NotExtreme:=PctChg<30;
+
+{--- 条件2：首次以上涨停板（实体阳线涨停）---}
+ZTPrice:=IF(FINANCE(3)=4, ZTPRICE(REF(C,1),0.2), ZTPRICE(REF(C,1),0.1));
+IsZT:=C>=ZTPrice AND C=H AND C>O AND PctChg>=9.8;
+Amp:=(H-L)/REF(C,1)*100;
+RealBodyZT:=IsZT AND Amp>2.5;  {排除一字板/T字板}
+
+{--- 条件3：三倍量首试盘量（首板成交量≥前期均量的N倍）---}
+AvgVol10:=MA(VOL,10);
+TripleVolume:=VOL>=AvgVol10*VolMult;
+
+{--- 条件4：出现首次上升趋势 ---}
+MA5:=MA(C,5);
+MA10:=MA(C,10);
+MA20:=MA(C,20);
+UpTrend:=MA5>MA10 AND MA10>MA20;  {短期均线多头排列}
+
+{--- 条件5：股价位于60MA上方运行 ---}
+MA60:=MA(C,60);
+Above60MA:=C>MA60;
+
+{--- 条件6：昨日首板 + 今日放量二板确认 ---}
+YesterdayZT:=REF(RealBodyZT,1) AND REF(TripleVolume,1);
+TodayBreak:=C/REF(C,1)>1.065 AND C>REF(H,1) AND VOL>REF(VOL,1);  {今日放量突破昨日高点}
+TodayZT2:=C>=ZTPRICE(REF(C,1),IF(FINANCE(3)=4,0.2,0.1));  {今日也涨停更好}
+
+{--- 排除ST、新股、创业板、科创板 ---}
+NotST:=NOT(NAMELIKE('ST') OR NAMELIKE('*ST') OR NAMELIKE('S'));
+NotNew:=BARSCOUNT(C)>60;
+NotGEM:=NOT(CODELIKE('30') OR CODELIKE('68'));  {如需包含创业板/科创板可删除此行}
+PriceOK:=C>2 AND C<30;  {股价区间，避免低价股和高价股}
+
+{--- KDJ金叉辅助确认 ---}
+RSV:=(CLOSE-LLV(LOW,N1))/(HHV(HIGH,N1)-LLV(LOW,N1))*100;
+K:=SMA(RSV,N2,1);
+D:=SMA(K,N3,1);
+J:=3*K-2*D;
+KDJGold:=K>D AND J>D AND J>K;
+
+{--- 综合选股信号 ---}
+BaseSignal:=YesterdayZT AND (TodayBreak OR TodayZT2) AND NotST And NotNew And NotExtreme;
+QualitySignal:=BaseSignal AND (Above60MA OR MA60Filter=0) AND UpTrend AND KDJGold;
+
+{--- 输出 ---}
+一进二_完整版:QualitySignal;
+```
+
+---
+
+## 精简版（一键选股）
+
+```
+{=============================================}
+{ 一进二·星火燎原 - 精简版 }
+{ 复制到通达信选股公式，Ctrl+T直接运行 }
+{=============================================}
+
+ZT:=C>=ZTPRICE(REF(C,1),0.1) AND C=H AND C>O AND (H-L)/REF(C,1)*100>2.5;
+YestZT:=REF(ZT,1) AND REF(V,1)>REF(MA(V,10),1)*3;
+TodayUp:C/REF(C,1)>1.065 AND VOL>REF(V,1) AND C>REF(H,1);
+MAOK:MA(C,5)>MA(C,10) AND MA(C,10)>MA(C,20) AND C>MA(C,60);
+NOTST:=NOT(NAMELIKE('ST') OR NAMELIKE('*ST'));
+NOTGEM:=NOT(CODELIKE('30') OR CODELIKE('68'));
+
+一进二:YestZT AND TodayUp AND MAOK AND NOTST AND NOTGEM AND C>2 AND C<30;
+```
+
+---
+
+## 公式条件对照表
+
+| 图片中的条件 | 公式实现 | 参数 |
+|-------------|----------|------|
+| 单日涨幅不超过30% | `PctChg<30` | 硬编码 |
+| 出现首次以上涨停板 | `IsZT` + `RealBodyZT` | 涨幅≥9.8%, 振幅>2.5% |
+| 其中一次是**三倍量**首试盘量 | `TripleVolume` | `VOL ≥ MA(VOL,10) × 3` |
+| 出现首次上升趋势 | `UpTrend` | MA5 > MA10 > MA20 |
+| 股价位于**60MA上方**运行 | `Above60MA` | `C > MA(C,60)` |
+| 次日60MA附近试一天涨停收放量价介入 | `TodayBreak` / `TodayZT2` | 放量突破或二板涨停 |
+
+---
+
+## 使用方法
+
+### 通达信
+1. 打开通达信 → **功能** → **公式系统** → **公式管理器** (Ctrl+F)
+2. 左侧选择 **条件选股公式** → **新建**
+3. 将上面"完整版"或"精简版"代码粘贴进去
+4. 命名为 `一进二_星火燎原`
+5. **确定**保存
+6. 按 **Ctrl+T** → 选择公式 → **执行选股**
+
+### 同花顺
+1. **工具** → **公式管理** → **新建条件选股公式**
+2. 粘贴代码（需将 `{}` 注释改为 `/* */` 格式）
+3. 保存后进入 **智能选股** → **条件选股** → 执行
+
+---
+
+## 选股时机
+
+⏰ **最佳使用时间**：
+- **盘后选股**（15:00~16:00）：选出当日符合一进二的股票，作为次日关注池
+- **竞价选股**（09:25~09:30）：在昨日首板股中筛选今日竞价强势的
+
+💡 **实战建议**：
+- 首板当天晚上用公式选出候选股
+- 次日开盘观察竞价情况，结合热点板块再决定是否介入
+- 优先选择：换手充分、封单量大、板块有持续性
+
+---
+
+*整理时间：2026-06-15*
+*数据来源：《股海炼金术》第三课笔记 + 雪球/知乎/通达信公式网公开源码综合整理*
